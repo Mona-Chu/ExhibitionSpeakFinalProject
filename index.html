@@ -50,6 +50,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--glass);outline-offs
 .ref{position:absolute;inset:0;z-index:3;background:#0f0b0a;display:none;flex-direction:column}
 .ref.on{display:flex}
 .ref img{flex:1;min-height:0;width:100%;object-fit:contain}
+.ref img[src^=plan]{background:#fff}
 .ref p{margin:0;padding:10px 16px;color:#e6d8d0;font-size:14px;max-width:none;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .ref p b{font:600 20px/1.2 "Cormorant Garamond",serif;color:#f3ece6}
 .ref button{background:#f3ece6;color:#2b1310;border:0;min-height:40px}
@@ -85,7 +86,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--glass);outline-offs
    <button data-v="plan" aria-pressed="false">Whole plan</button>
    <button id="b-walk" class="walk" aria-pressed="false">▶ Walk through</button>
    <button class="ph" data-ref="dining" aria-pressed="false">Photo: dining room</button>
-   <button class="ph" data-ref="work" aria-pressed="false">Photo: workroom</button>
+   <button class="ph" data-ref="work" aria-pressed="false">Photo: scullery</button>
+   <button class="ph" data-ref="plan1" aria-pressed="false">Plan: ground floor</button>
+   <button class="ph" data-ref="plan2" aria-pressed="false">Plan: first floor</button>
   </div>
  </div>
 </header>
@@ -327,6 +330,9 @@ tbody th{font-weight:600;color:var(--mute);width:16%}
    <li>Ledbetter, Kathryn. "Regulating Servants in Victorian Women's Print Media." 2019.</li>
    <li>Matthews, Eleanor. "The Real Downton Abbey: Decline of the Country House Lifestyle." English Heritage Blog, 2014.</li>
    <li>Historic England. "Brodsworth Hall." National Heritage List for England, List Entry 1191614.</li>
+   <li>English Heritage. "Brodsworth Hall: Ground-Floor Plan" and "First-Floor Plan." Phased plans, February 2015.</li>
+   <li>Historic England Archive. "Brodsworth Hall, Dining Room." Image N080312.</li>
+   <li>Marathon. "The Scullery at Brodsworth Hall." Geograph Britain and Ireland. CC BY-SA 2.0.</li>
    <li>Musson, Jeremy. "Why Were So Many Stately Homes Demolished?" <i>Countryfile</i>.</li>
    <li>Centre for the Study of the Legacies of British Slavery, UCL. "Peter Thellusson senior: Brodsworth."</li>
    <li>You, Xuesheng. "Female Relatives and Domestic Service in Nineteenth-Century England and Wales." <i>Economic History Review</i> 77, no. 2 (2024).</li>
@@ -337,8 +343,10 @@ tbody th{font-weight:600;color:var(--mute);width:16%}
 
 <script>
 {
-const REF={dining:['ref-dining.jpg','The dining room, Brodsworth Hall','Reference photograph used to build the model.','The dining room at Brodsworth Hall: sage walls, coffered ceiling, blue curtains, long table with rose chairs and a brass chandelier'],
- work:['ref-workroom.jpg','The workroom, Brodsworth Hall','Reference photograph used to build the model.','A service room at Brodsworth Hall: glazed cupboard, long counter with shelves of jars, folded linen and a work table with an open drawer']};
+const REF={dining:['ref-dining.jpg','The dining room, Brodsworth Hall','Reference photograph. Historic England Archive, N080312.','The dining room at Brodsworth Hall: sage walls, coffered ceiling, blue curtains, long table with rose chairs and a brass chandelier'],
+ plan1:['plan-ground.png','Ground-floor plan, Brodsworth Hall','The dining room is at the front of the family block; the scullery, still room and housekeeper\u2019s room lie in the service wing behind. \u00a9 English Heritage, February 2015.','Ground-floor plan of Brodsworth Hall showing the family rooms at the front and the service wing behind'],
+ plan2:['plan-first.png','First-floor plan, Brodsworth Hall','Servants\u2019 bedrooms, the housekeeper\u2019s bedroom and the housemaids\u2019 sitting room fill the service wing. \u00a9 English Heritage, February 2015.','First-floor plan of Brodsworth Hall showing family bedrooms at the front and servants\u2019 bedrooms in the service wing'],
+ work:['ref-workroom.jpg','The scullery, Brodsworth Hall','Reference photograph. © Marathon, Geograph, CC BY-SA 2.0.','A service room at Brodsworth Hall: glazed cupboard, long counter with shelves of jars, folded linen and a work table with an open drawer']};
 const box=document.getElementById('ref'),img=document.getElementById('ref-img'),btns=[...document.querySelectorAll('[data-ref]')];
 function show(k){const on=k&&box.dataset.k!==k;btns.forEach(b=>b.setAttribute('aria-pressed',String(on&&b.dataset.ref===k)));
  if(!on){box.classList.remove('on');box.setAttribute('aria-hidden','true');box.dataset.k='';return}
