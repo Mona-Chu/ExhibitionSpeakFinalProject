@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Behind the Glass</title>
+<meta name="claude:search" content="An interactive period-room proposal: a Victorian country-house dining room and a service workroom reconstructed on either side of a glass-walled corridor. Visitors switch viewpoints in a 3D model, look from the corridor or from inside each room, take an animated walk, and read the museum label and design rationale. Resembles a museum exhibition microsite or virtual gallery.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, formal museum gallery; few hues, lots of air.
+   IDEA: a corridor between two rooms — every section has a family side and a service side.
+   PICTURE: a live 3D model of the two reconstructed rooms and the glass corridor between them.
+   COLOUR and TYPE: mahogany field for the hero, sea-glass accent for labour; Cormorant Garamond + Source Sans 3.
+   LAYOUT: full-width model band, then label card, then paired two-sided sections. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#121314);--ink:light-dark(#1c1a19,#ecebe8);--mute:light-dark(#5f5a56,#a7a39e);--rule:light-dark(#dedad5,#2c2d2f);--wood:#3b1a16;--glass:light-dark(#4f8682,#8fc4bf);--card:light-dark(#ffffff,#1a1c1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0 0 .5em}
+h2{font-size:clamp(32px,4vw,46px)}h3{font-size:26px}
+p{max-width:68ch}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.in{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}html{scroll-padding-top:20px}
+button{font:600 15px/1 "Source Sans 3",sans-serif;min-height:44px;padding:0 16px;border-radius:999px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--glass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--wood);color:#f3ece6;padding-bottom:clamp(20px,3vw,40px)}
+.hero .top{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.hero h1{font-size:clamp(44px,6vw,72px);margin:0}
+.hero .kick{font-size:15px;color:#d9c3b8;margin:0 0 6px}
+.hero .sub{color:#e6d8d0;margin:0;max-width:46ch}
+.stage{position:relative;height:clamp(400px,66vh,740px);border-radius:6px;overflow:hidden;background:#1f0f0c}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#d9c3b8;font-size:15px}
+.cap{position:absolute;left:16px;bottom:16px;max-width:min(440px,calc(100% - 32px));background:rgba(18,10,8,.8);backdrop-filter:blur(6px);color:#f3ece6;padding:14px 16px;border-radius:6px;font-size:15px;line-height:1.5}
+.cap b{display:block;font:600 21px/1.15 "Cormorant Garamond",serif;margin-bottom:4px}
+.hint{position:absolute;right:14px;top:12px;font-size:13px;color:#e2d2c8;background:rgba(18,10,8,.55);padding:4px 10px;border-radius:999px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ctl button{background:transparent;color:#f3ece6;border:1px solid #8a5d52}
+.ctl button[aria-pressed=true]{background:#f3ece6;color:#2b1310;border-color:#f3ece6}
+.ctl .walk{border-color:#8fc4bf;color:#bfe3df}
+.ctl .walk[aria-pressed=true]{background:#8fc4bf;color:#10201f}
+.ctl .sep{width:1px;background:#6d4840;margin:4px 4px}
+.ref{position:absolute;inset:0;z-index:3;background:#0f0b0a;display:none;flex-direction:column}
+.ref.on{display:flex}
+.ref img{flex:1;min-height:0;width:100%;object-fit:contain}
+.ref p{margin:0;padding:10px 16px;color:#e6d8d0;font-size:14px;max-width:none;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.ref p b{font:600 20px/1.2 "Cormorant Garamond",serif;color:#f3ece6}
+.ref button{background:#f3ece6;color:#2b1310;border:0;min-height:40px}
+.ctl .ph{border-color:#c9a85c;color:#ecd9a8}
+.ctl .ph[aria-pressed=true]{background:#c9a85c;color:#2b1310}
+@media(max-width:600px){.ref{position:fixed}.cap{position:static;max-width:none;border-radius:0;background:#160b09}.stage{height:auto}.stage canvas{height:58vh}.hint{display:none}.ctl .sep{display:none}}
+</style>
+<header class="band hero">
+ <div class="in">
+  <div class="top">
+   <div>
+    <p class="kick">Final period room · Two rooms of Brodsworth Hall, South Yorkshire, reconstructed either side of a glass corridor</p>
+    <h1>Behind the Glass</h1>
+   </div>
+   <p class="sub">The invisible women of the Victorian dining room. Stand in the corridor between the two worlds, or step inside either room and look back.</p>
+  </div>
+  <div class="stage" id="stage">
+   <div class="load" id="load">Building the rooms…</div>
+   <span class="hint">Drag to look around · scroll or pinch to zoom</span>
+   <figure class="ref" id="ref" style="margin:0" aria-hidden="true">
+    <img id="ref-img" alt="">
+    <p><span><b id="ref-t"></b> <span id="ref-s"></span></span><button id="ref-x" type="button">Back to the model</button></p>
+   </figure>
+   <div class="cap" id="cap" aria-live="polite"><b>The corridor</b>Loading…</div>
+  </div>
+  <div class="ctl" role="group" aria-label="Viewpoint">
+   <button data-v="corridor" aria-pressed="true">Corridor</button>
+   <button data-v="toDining" aria-pressed="false">← Dining room</button>
+   <button data-v="toWork" aria-pressed="false">Workroom →</button>
+   <span class="sep" aria-hidden="true"></span>
+   <button data-v="inDining" aria-pressed="false">From the table</button>
+   <button data-v="inWork" aria-pressed="false">From the workroom</button>
+   <button data-v="plan" aria-pressed="false">Whole plan</button>
+   <button id="b-walk" class="walk" aria-pressed="false">▶ Walk through</button>
+   <button class="ph" data-ref="dining" aria-pressed="false">Photo: dining room</button>
+   <button class="ph" data-ref="work" aria-pressed="false">Photo: workroom</button>
+  </div>
+ </div>
+</header>
+
+<style>
+.nav{display:flex;gap:22px;padding:14px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:15px;white-space:nowrap}
+.nav a{color:var(--ink);text-decoration:none;flex:none}.nav a:hover{color:var(--glass)}
+</style>
+<nav class="nav scroll" aria-label="Sections"><a href="#label">Label</a><a href="#room">The rooms</a><a href="#sides">Two kinds of glass</a><a href="#glass">The problem with glass</a><a href="#plan">Distance from the table</a><a href="#time">Timeline</a><a href="#sources">Sources</a></nav>
+
+<style>
+.lab{max-width:820px}
+.card{background:var(--card);border:1px solid var(--rule);padding:clamp(22px,3vw,40px);box-shadow:0 14px 40px -24px rgba(0,0,0,.35)}
+.card h3{font-size:clamp(26px,3vw,34px);margin-bottom:.15em}
+.card .meta{color:var(--mute);font-size:14px;margin:0 0 1.1em}
+.card p:last-child{margin-bottom:0}
+.why{color:var(--mute)}.why li{margin-bottom:.5em}
+@media(max-width:800px){.lab{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="label">
+ <div class="in lab">
+  <article class="card">
+   <h3>Behind the Glass: The Invisible Women of the Victorian Dining Room</h3>
+   <p class="meta">Brodsworth Hall, South Yorkshire, 1861–63 · Reinterpretation, 2026</p>
+   <p>Silver, mahogany, and candlelight made Brodsworth's dining room a stage for the Thellusson family's wealth. Every meal served there began in the service wing, where the cook, maids, and housekeeper worked out of sight. Until 1914 the house employed fifteen indoor servants; the women among them rarely entered the dining room while the family dined. Jane Langton, housekeeper from 1895 to 1936, kept it running for forty-one years.</p>
+   <p>You are standing in the passage between two worlds. On one side, the dining room sits behind polished glass that returns your reflection. On the other, a workroom stands behind plain glass printed with the women's names; frosted bands mark those the archive did not keep. Step into the workroom and look back: who is seen in a house, and who makes it possible?</p>
+  </article>
+ </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px)}
+.two h3{font-size:24px}.two p{font-size:16px;color:var(--mute)}
+.rule{border-top:1px solid var(--rule)}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band rule" id="room">
+ <div class="in">
+  <h2>Two rooms the house kept apart, placed face to face</h2>
+  <div class="two">
+   <div><h3>The dining room</h3><p>Sage-green walls, a coffered ceiling, tall windows hung with blue curtains, a long extending table set with silver, rose upholstered chairs and a brass chandelier. Brodsworth was built in 1861–63 for Charles Sabine Augustus Thellusson, and English Heritage has conserved its interiors "as found" since 1990.</p></div>
+   <div><h3>The workroom</h3><p>A room from the service wing: painted cupboards with glazed doors, long counters with shelves of jars, folded linen, and a plain work table with its drawer pulled open. Nothing here was meant to be admired. Everything here made the dining room possible.</p></div>
+   <div><h3>The corridor</h3><p>In the house, the two rooms lay at opposite ends of a plan built to keep family and servants apart. Here they face each other across a narrow passage, like the servants' corridors Robert Kerr recommended in 1864. Visitors stand where the servants walked.</p></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.sides{background:linear-gradient(90deg,light-dark(#f4ece7,#1d1412) 0 50%,light-dark(#e9f2f1,#121c1c) 50% 100%)}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--rule)}
+thead th{font:600 22px/1.1 "Cormorant Garamond",serif}
+tbody th{font-weight:600;color:var(--mute);width:16%}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack th,.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;width:auto}.stack tbody th{padding-inline-start:0}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600}}
+</style>
+<section class="band sides" id="sides">
+ <div class="in">
+  <h2>Two glass walls, made to behave differently</h2>
+  <p>The corridor has glass on both sides, but the two walls are not the same. One repeats the language of luxury on purpose; the other refuses it.</p>
+  <table class="stack">
+   <thead><tr><th></th><th>Dining room glass</th><th>Workroom glass</th></tr></thead>
+   <tbody>
+    <tr><th>Surface</th><td data-l="Dining">Polished, framed in slim steel, highly reflective on the room side</td><td data-l="Workroom">Plain, unframed low-iron glass with raw edges on a matte steel rail</td></tr>
+    <tr><th>Light</th><td data-l="Dining">Warm chandelier glow and daylight from the tall windows</td><td data-l="Workroom">Flat, even working light from a single ceiling lamp</td></tr>
+    <tr><th>Text</th><td data-l="Dining">None. The room presents itself, as it was designed to</td><td data-l="Workroom">Black screen-printed names and tasks; frosted bands for the names the archive lost</td></tr>
+    <tr><th>Access</th><td data-l="Dining">Sealed. You can only look</td><td data-l="Workroom">Open at one end. You can walk in</td></tr>
+    <tr><th>Looking back</th><td data-l="Dining">From the table, the glass mostly mirrors the room itself; the workroom is barely visible</td><td data-l="Workroom">From the workroom, the dining room is in full view across the corridor</td></tr>
+   </tbody>
+  </table>
+ </div>
+</section>
+
+<style>
+.gl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,5vw,72px)}
+.risk{border-left:3px solid #9b4a3c;padding-left:18px;margin-bottom:22px}
+.moves{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.moves li{background:var(--card);border:1px solid var(--rule);padding:16px 18px}
+.moves b{display:block;font:600 20px/1.2 "Cormorant Garamond",serif;margin-bottom:2px;color:var(--glass)}
+.moves span{font-size:16px;color:var(--mute)}
+@media(max-width:800px){.gl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="glass">
+ <div class="in gl">
+  <div>
+   <h2>Glass is part of the language of luxury</h2>
+   <p>In a Victorian house, glass meant money: large panes of plate glass, gilt mirrors, crystal chandeliers. A corridor with glass on both sides could easily become two showcases, one displaying wealth and the other displaying the women who served it as if they were objects too.</p>
+   <div class="risk"><p><b>The risk:</b> if both rooms sit behind the same polished glass, the workroom becomes one more luxurious exhibit, admired from a distance, which repeats exactly how the house treated labor.</p></div>
+   <p><b>The response:</b> keep the luxury of glass on the dining side, where it belongs to the story, and strip it from the service side.</p>
+  </div>
+  <ul class="moves">
+   <li><b>Luxury you can only look at, labor you can enter</b><span>The dining room glass is sealed. The workroom glass stops short of the wall, so visitors walk into the service room as the servants did.</span></li>
+   <li><b>No gilt, no frames on the service side</b><span>Raw low-iron edges on a matte steel rail, set against the gilt mirror over the dining room fireplace. One glass flatters a room; the other is plain, like the work.</span></li>
+   <li><b>Shine becomes evidence</b><span>Housemaids cleaned the house's glass and mirrors. One panel says so: "the shine of that room was their work."</span></li>
+   <li><b>Reflection for the family, transparency for the workers</b><span>From the table, the polished glass mostly returns the room's own image. From the workroom, the dining room is in full view: the servants saw the family's world, the family did not see theirs.</span></li>
+   <li><b>Frosted bands break the gloss</b><span>Etched matte bands mark the names the archive did not keep. They interrupt the polished surface instead of decorating it.</span></li>
+  </ul>
+ </div>
+</section>
+
+<style>
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);background:var(--card)}
+.tier{padding:18px 20px;border-left:1px solid var(--rule)}.tier:first-child{border-left:0}
+.tier h3{font-size:22px;margin-bottom:10px}
+.tier .d{font-size:13px;color:var(--mute);margin:0 0 12px}
+.rm{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:16px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.f{background:#7a2f25}.m{background:#8b8682}.w{background:var(--glass)}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--mute);margin-top:14px}
+.key span{display:flex;gap:8px;align-items:center}
+.arrow{font-size:14px;color:var(--mute);margin:0 0 10px}
+@media(max-width:700px){.tiers{grid-template-columns:minmax(0,1fr)}.tier{border-left:0;border-top:1px solid var(--rule)}.tier:first-child{border-top:0}}
+</style>
+<section class="band rule" id="plan">
+ <div class="in">
+  <h2>The further from the table, the more likely the room belonged to women</h2>
+  <p>Brodsworth's T-shaped plan puts the family block across the top and the lower, plainer servants' wing behind it. Read by distance from the dining table, the plan shows a clear gradient. The corridor in this project collapses that distance to a few steps.</p>
+  <p class="arrow">Nearest the table → furthest away</p>
+  <div class="tiers">
+   <div class="tier"><h3>At the table</h3><p class="d">Family block</p><div class="rm"><i class="dot f"></i>Dining room</div><div class="rm"><i class="dot m"></i>Butler's pantry</div><div class="rm"><i class="dot m"></i>Footmen's bedroom</div></div>
+   <div class="tier"><h3>Back in the wing</h3><p class="d">Ground floor, service wing</p><div class="rm"><i class="dot w"></i>Housekeeper's room</div><div class="rm"><i class="dot w"></i>Still room</div><div class="rm"><i class="dot w"></i>Kitchen</div><div class="rm"><i class="dot w"></i>Scullery</div><div class="rm"><i class="dot w"></i>Housemaids' cupboard</div></div>
+   <div class="tier"><h3>Upstairs</h3><p class="d">First floor, service wing</p><div class="rm"><i class="dot w"></i>Housemaids' sitting room</div></div>
+  </div>
+  <div class="key"><span><i class="dot f"></i>Family</span><span><i class="dot m"></i>Male staff</span><span><i class="dot w"></i>Female staff</span><span>Grouping simplified from English Heritage's measured plans (2015).</span></div>
+ </div>
+</section>
+
+<style>
+.tl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:2px solid var(--ink)}
+.tl li{padding:14px 16px 0 0;position:relative}
+.tl li::before{content:"";position:absolute;top:-7px;left:0;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+.tl li.w::before{background:var(--glass);border-color:var(--glass)}
+.tl b{display:block;font:600 28px/1 "Cormorant Garamond",serif;white-space:nowrap}
+.tl span{font-size:15px;color:var(--mute)}
+</style>
+<section class="band" id="time">
+ <div class="in">
+  <h2>Timeline</h2>
+  <ol class="tl">
+   <li><b>1861–63</b><span>Brodsworth Hall built for the Thellusson family</span></li>
+   <li><b>1864</b><span>Robert Kerr's <i>The Gentleman's House</i> puts separating family from servants first</span></li>
+   <li class="w"><b>1895</b><span>Jane Langton becomes housekeeper</span></li>
+   <li class="w"><b>1914</b><span>Fifteen indoor servants</span></li>
+   <li class="w"><b>1919</b><span>Only four remain; rooms close one by one</span></li>
+   <li class="w"><b>1936</b><span>Langton's forty-one years end</span></li>
+   <li><b>1990</b><span>English Heritage acquires the house and conserves it "as found"</span></li>
+  </ol>
+ </div>
+</section>
+
+<style>
+.foot{background:var(--wood);color:#e6d8d0;font-size:15px}
+.foot h2{color:#f3ece6;font-size:30px}
+.foot ul{padding-left:1.1em;margin:0 0 18px;columns:2 320px;column-gap:40px}
+.foot li{margin-bottom:8px;break-inside:avoid}
+.foot .note{color:#cdb7ab;font-size:14px;max-width:none}
+</style>
+<footer class="band foot" id="sources">
+ <div class="in">
+  <h2>Sources</h2>
+  <ul>
+   <li>English Heritage. "History of Brodsworth Hall" and "Description of Brodsworth Hall and Gardens."</li>
+   <li>English Heritage. "Brodsworth Hall: Ground-Floor Plan" and "First-Floor Plan." Measured drawings, 2015.</li>
+   <li>Franklin, Jill. <i>The Gentleman's Country House and Its Plan, 1835–1914.</i> 1981.</li>
+   <li>Girouard, Mark. <i>The Victorian Country House.</i> 1979.</li>
+   <li>Hamlett, Jane. "'The Dining Room Should Be the Man's Paradise…'" <i>Gender &amp; History</i> 21, no. 3 (2009).</li>
+   <li>Kerr, Robert. <i>The Gentleman's House.</i> 1864.</li>
+   <li>Ledbetter, Kathryn. "Regulating Servants in Victorian Women's Print Media." 2019.</li>
+   <li>Matthews, Eleanor. "The Real Downton Abbey." English Heritage Blog, 2014.</li>
+   <li>You, Xuesheng. "Female Relatives and Domestic Service in Nineteenth-Century England and Wales." <i>Economic History Review</i> 77, no. 2 (2024).</li>
+  </ul>
+  <p class="note">Bowen Chu · Exhibited Interiors · Final project, December 2026. The 3D model is a conceptual reconstruction based on photographs of the two rooms, not a measured survey. Furniture, colours and proportions are simplified.</p>
+ </div>
+</footer>
+
+<script>
+{
+const REF={dining:['ref-dining.jpg','The dining room, Brodsworth Hall','Reference photograph used to build the model.','The dining room at Brodsworth Hall: sage walls, coffered ceiling, blue curtains, long table with rose chairs and a brass chandelier'],
+ work:['ref-workroom.jpg','The workroom, Brodsworth Hall','Reference photograph used to build the model.','A service room at Brodsworth Hall: glazed cupboard, long counter with shelves of jars, folded linen and a work table with an open drawer']};
+const box=document.getElementById('ref'),img=document.getElementById('ref-img'),btns=[...document.querySelectorAll('[data-ref]')];
+function show(k){const on=k&&box.dataset.k!==k;btns.forEach(b=>b.setAttribute('aria-pressed',String(on&&b.dataset.ref===k)));
+ if(!on){box.classList.remove('on');box.setAttribute('aria-hidden','true');box.dataset.k='';return}
+ const r=REF[k];img.src=r[0];img.alt=r[3];document.getElementById('ref-t').textContent=r[1];document.getElementById('ref-s').textContent=r[2];
+ box.dataset.k=k;box.classList.add('on');box.setAttribute('aria-hidden','false')}
+btns.forEach(b=>b.addEventListener('click',()=>show(b.dataset.ref)));
+document.getElementById('ref-x').addEventListener('click',()=>show(''));
+document.querySelectorAll('[data-v],#b-walk').forEach(b=>b.addEventListener('click',()=>{if(box.classList.contains('on'))show('')}));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('on'))show('')});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const stage=document.getElementById('stage'),load=document.getElementById('load'),cap=document.getElementById('cap');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setCap(t,b){cap.innerHTML='';const h=document.createElement('b');h.textContent=t;cap.append(h,document.createTextNode(b))}
+let renderer=null;
+if(window.THREE&&THREE.OrbitControls){try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){renderer=null}}
+if(!renderer){load.textContent='The 3D model could not load in this browser. The rest of the page still works.'}
+else{
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x1a1513);
+const camera=new THREE.PerspectiveCamera(55,1,0.05,100);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.maxDistance=20;controls.minDistance=0.3;controls.maxPolarAngle=Math.PI*0.62;
+
+/* helpers */
+const std=(c,r=.8,m=0,x={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},x));
+const mesh=(geo,mat,x,y,z,parent=scene)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);parent.add(o);return o};
+const box=(w,h,d,mat,x,y,z,p)=>mesh(new THREE.BoxGeometry(w,h,d),mat,x,y,z,p);
+const cyl=(rt,rb,h,mat,x,y,z,p,s=14)=>mesh(new THREE.CylinderGeometry(rt,rb,h,s),mat,x,y,z,p);
+const plane=(w,h,mat,x,y,z,rx=0,ry=0)=>{const o=mesh(new THREE.PlaneGeometry(w,h),mat,x,y,z);o.rotation.set(rx,ry,0);return o};
+const ctex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t};
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const inst=(geo,mat,pts)=>{const im=new THREE.InstancedMesh(geo,mat,pts.length);const d=new THREE.Object3D();pts.forEach((p,i)=>{d.position.set(p[0],p[1],p[2]);d.scale.set(p[3]||1,p[4]||1,p[3]||1);d.updateMatrix();im.setMatrixAt(i,d.matrix)});scene.add(im);return im};
+
+/* shared materials */
+const rtex=(w,h,draw,rx=1,ry=1)=>{const t=ctex(w,h,draw);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t};
+const tmat=(map,r=.8,m=0,x={})=>new THREE.MeshStandardMaterial(Object.assign({map,roughness:r,metalness:m},x));
+const giltT=rtex(256,64,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);[[0,'#4a3310'],[.22,'#c49a48'],[.42,'#f7e4a6'],[.58,'#c08f3a'],[.82,'#6e4e1a'],[1,'#36250b']].forEach(([a,c])=>g.addColorStop(a,c));x.fillStyle=g;x.fillRect(0,0,w,h);
+ for(let i=0;i<16;i++){const cx=8+i*16,r=x.createRadialGradient(cx-2,h*.34,1,cx,h*.42,8);r.addColorStop(0,'rgba(255,244,200,.95)');r.addColorStop(1,'rgba(120,80,20,0)');x.fillStyle=r;x.beginPath();x.arc(cx,h*.42,8,0,7);x.fill()}},6,1);
+const gilt=tmat(giltT,.3,.3,{emissive:0x3a2406,emissiveIntensity:.35});
+const brass=std(0xd2ad5f,.28,.35,{emissive:0x2a1804,emissiveIntensity:.3}),silver=std(0xeeeeea,.15,.25,{emissive:0x202020,emissiveIntensity:.3}),china=std(0xffffff,.3);
+const darkWood=std(0x3e2414,.5),flame=std(0xffc070,.5,0,{emissive:0xffa040,emissiveIntensity:3});
+const hide=[];const warm=[];
+const glowT=ctex(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,226,170,1)');g.addColorStop(.25,'rgba(255,175,85,.5)');g.addColorStop(1,'rgba(255,140,40,0)');x.fillStyle=g;x.fillRect(0,0,64,64)});
+const glowM=new THREE.SpriteMaterial({map:glowT,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true});
+function glow(x,y,z,s=.22,p=scene){const sp=new THREE.Sprite(glowM);sp.position.set(x,y,z);sp.scale.set(s,s,1);p.add(sp);return sp}
+function candle(x,y,z,p=scene,s=.24){cyl(.016,.016,.13,china,x,y+.065,z,p,8);mesh(new THREE.SphereGeometry(.018,8,6),flame,x,y+.15,z,p);glow(x,y+.16,z,s,p)}
+
+/* ============ DINING ROOM: x -5..5, z -7.9..-0.9, h 4.2 ============ */
+const DZ=-4.4,DH=4.2;
+seed=7;
+const damask=rtex(256,256,(x,w,h)=>{x.fillStyle='#788064';x.fillRect(0,0,w,h);
+ const motif=(cx,cy)=>{x.fillStyle='rgba(214,206,150,.16)';x.beginPath();x.ellipse(cx,cy,16,38,0,0,7);x.fill();x.beginPath();x.ellipse(cx-25,cy+12,9,22,.6,0,7);x.fill();x.beginPath();x.ellipse(cx+25,cy+12,9,22,-.6,0,7);x.fill();x.beginPath();x.arc(cx,cy-48,8,0,7);x.fill();
+  x.strokeStyle='rgba(214,206,150,.14)';x.lineWidth=3;x.beginPath();x.moveTo(cx-40,cy+50);x.quadraticCurveTo(cx,cy+20,cx+40,cy+50);x.stroke()};
+ [[128,128],[0,0],[256,0],[0,256],[256,256]].forEach(p=>motif(...p));
+ for(let i=0;i<1400;i++){x.fillStyle=`rgba(${rnd()>.5?240:30},${rnd()>.5?235:40},170,.03)`;x.fillRect(rnd()*w,rnd()*h,2,2)}},9,3.6);
+const wallD=tmat(damask,.85);
+const parquet=rtex(256,256,(x,w,h)=>{x.fillStyle='#3a2210';x.fillRect(0,0,w,h);for(let i=-1;i<9;i++)for(let j=-1;j<18;j++){const c=55+rnd()*35|0;x.fillStyle=`rgb(${c+55},${c+15},${c-28})`;x.save();x.translate(i*32+(j%2)*16,j*16);x.rotate((j%2?1:-1)*Math.PI/4);x.fillRect(-15,-5,30,9);x.restore()}},6,4);
+plane(10,7,tmat(parquet,.35),0,0,DZ,-Math.PI/2);
+plane(10,DH,wallD,0,DH/2,-7.9);
+plane(7,DH,wallD,-5,DH/2,DZ,0,Math.PI/2);
+plane(7,DH,wallD,5,DH/2,DZ,0,-Math.PI/2);
+const ceilT=rtex(256,180,(x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,10,w/2,h/2,w*.6);g.addColorStop(0,'#e6d9ae');g.addColorStop(1,'#b8a77a');x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.strokeStyle='#d9b862';x.lineWidth=5;x.strokeRect(26,22,w-52,h-44);x.strokeStyle='rgba(90,70,30,.35)';x.lineWidth=2;x.strokeRect(34,30,w-68,h-60);
+ const r=x.createRadialGradient(w/2,h/2,2,w/2,h/2,26);r.addColorStop(0,'#fff0b8');r.addColorStop(.6,'#c79d48');r.addColorStop(1,'rgba(150,110,40,0)');x.fillStyle=r;x.beginPath();x.arc(w/2,h/2,26,0,7);x.fill()},5,5);
+plane(10,7,tmat(ceilT,.8),0,DH,DZ,Math.PI/2);
+const coffer=std(0xd8c896,.75);
+const ceilBits=[];
+for(let k=1;k<5;k++){const z=-7.9+k*1.4;ceilBits.push(box(10,.22,.18,coffer,0,DH-.11,z),box(10,.03,.05,gilt,0,DH-.235,z-.07),box(10,.03,.05,gilt,0,DH-.235,z+.07))}
+for(let k=1;k<5;k++){const x=-5+k*2;ceilBits.push(box(.18,.22,7,coffer,x,DH-.11,DZ),box(.05,.03,7,gilt,x-.07,DH-.235,DZ),box(.05,.03,7,gilt,x+.07,DH-.235,DZ))}
+/* cornice: cream band between gilt mouldings */
+const corn=std(0xd9c897,.6);
+[[10,.3,0,-7.75],[.3,7,-4.85,DZ],[.3,7,4.85,DZ]].forEach(([w,d,x,z])=>{box(w,.36,d,corn,x,DH-.3,z);box(w>1?w:.36,.08,w>1?.38:d,gilt,x,DH-.5,z);box(w>1?w:.42,.06,w>1?.42:d,gilt,x,DH-.1,z)});
+/* panelled dado with gilt rail */
+const dadoM=std(0x3a2012,.45);
+[[10,.06,0,-7.87],[.06,7,-4.97,DZ],[.06,7,4.97,DZ]].forEach(([w,d,x,z])=>{box(w,.85,d,dadoM,x,.43,z);box(w>1?w:.09,.05,w>1?.09:d,gilt,x,.88,z);box(w>1?w:.08,.12,w>1?.08:d,darkWood,x,.06,z)});
+/* carpet */
+const carpet=ctex(1024,640,(x,w,h)=>{x.fillStyle='#2f5272';x.fillRect(0,0,w,h);
+ x.strokeStyle='#c4a35c';x.lineWidth=30;x.strokeRect(30,30,w-60,h-60);x.strokeStyle='#1f3a52';x.lineWidth=10;x.strokeRect(64,64,w-128,h-128);
+ for(let i=0;i<40;i++){x.fillStyle='#d8bd7a';x.beginPath();x.arc(30+i*25.5,30,6,0,7);x.arc(30+i*25.5,h-30,6,0,7);x.fill()}
+ for(let i=0;i<9;i++)for(let j=0;j<5;j++){const cx=120+i*98+(j%2)*49,cy=120+j*100;x.fillStyle='#c9a85c';x.beginPath();x.ellipse(cx,cy,22,13,rnd()*3,0,7);x.fill();
+  x.strokeStyle='#8db0c6';x.lineWidth=4;x.beginPath();x.moveTo(cx-40,cy+30);x.quadraticCurveTo(cx,cy-10,cx+44,cy+28);x.stroke();x.fillStyle='#e3cf95';x.beginPath();x.arc(cx+30,cy-24,7,0,7);x.fill()}
+ x.fillStyle='#6e352c';x.beginPath();x.ellipse(w/2,h/2,150,90,0,0,7);x.fill();x.strokeStyle='#d8bd7a';x.lineWidth=8;x.stroke();x.fillStyle='#c9a85c';x.beginPath();x.ellipse(w/2,h/2,60,34,0,0,7);x.fill();
+ for(let i=0;i<5000;i++){x.fillStyle=`rgba(${rnd()>.5?255:0},${rnd()>.5?255:0},${rnd()>.5?255:0},.05)`;x.fillRect(rnd()*w,rnd()*h,2,2)}});
+plane(8.2,5,new THREE.MeshStandardMaterial({map:carpet,roughness:1}),0,.006,DZ+.1,-Math.PI/2);
+/* windows: bright sky, gilt pelmets, folded blue curtains with tassels */
+const sky=new THREE.MeshBasicMaterial({color:0xf4f7f0});
+const foldT=rtex(128,256,(x,w,h)=>{for(let i=0;i<w;i++){const v=.55+.45*Math.sin(i/w*Math.PI*6)**2;x.fillStyle=`rgb(${30*v|0},${100*v|0},${128*v|0})`;x.fillRect(i,0,1,h)}const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(255,255,255,.08)');g.addColorStop(1,'rgba(0,0,0,.25)');x.fillStyle=g;x.fillRect(0,0,w,h)});
+const curtain=tmat(foldT,.95);
+[-3,0,3].forEach(x=>{plane(1.3,2.9,sky,x,1.8,-7.88);box(1.5,3.1,.1,darkWood,x,1.8,-7.93);
+ box(.04,2.9,.06,darkWood,x,1.8,-7.86);box(1.3,.04,.06,darkWood,x,2.4,-7.86);box(.04,2.9,.06,darkWood,x-.33,1.8,-7.86);box(.04,2.9,.06,darkWood,x+.33,1.8,-7.86);box(1.36,.08,.3,darkWood,x,.32,-7.8);
+ [-.88,.88].forEach(d=>{box(.5,3.5,.16,curtain,x+d,1.9,-7.76);box(.6,.12,.24,curtain,x+d,.1,-7.74);mesh(new THREE.SphereGeometry(.06,10,8),gilt,x+d*.82,1.25,-7.66);cyl(.02,.06,.18,gilt,x+d*.82,1.12,-7.66)});
+ box(2.3,.32,.2,gilt,x,3.72,-7.74);box(2.4,.06,.26,gilt,x,3.9,-7.72);
+ const dl=new THREE.PointLight(0xf4f2e6,1.1,6.5,2);dl.position.set(x,2.2,-7.2);scene.add(dl)});
+[-1.5,1.5].forEach(x=>{box(.5,.04,.4,darkWood,x,.72,-7.6);[[-.2,-.15],[.2,-.15],[-.2,.15],[.2,.15]].forEach(([a,b])=>cyl(.015,.015,.7,darkWood,x+a,.36,-7.6+b));
+ cyl(.11,.08,.18,std(0xe9e2d0,.3),x,.83,-7.6);[0,1,2,3,4].forEach(k=>mesh(new THREE.SphereGeometry(.12,10,8),std(0x4a6b36,.9),x+Math.cos(k*1.3)*.1,1.0+k*.04,-7.6+Math.sin(k*1.3)*.1))});
+/* arched alcove with seascape and sideboard */
+const arch=new THREE.Shape();arch.moveTo(-1.5,0);arch.lineTo(1.5,0);arch.lineTo(1.5,2.3);arch.absarc(0,2.3,1.5,0,Math.PI,false);arch.lineTo(-1.5,0);
+const am=mesh(new THREE.ShapeGeometry(arch,24),tmat(damask,.85,0,{color:0xb8b8b0}),-4.97,0,DZ);am.rotation.y=Math.PI/2;
+const archRim=mesh(new THREE.TorusGeometry(1.5,.04,8,40,Math.PI),gilt,-4.95,2.3,DZ);archRim.rotation.y=Math.PI/2;
+const sea=ctex(420,280,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#e0d3b0');g.addColorStop(.55,'#857a62');g.addColorStop(.62,'#3f4b45');g.addColorStop(1,'#1f2723');x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.fillStyle='rgba(245,236,212,.5)';for(let i=0;i<6;i++){x.beginPath();x.ellipse(60+i*60,40+rnd()*50,50,16,0,0,7);x.fill()}
+ x.fillStyle='#1d1f1c';[[120,170],[260,160],[330,175]].forEach(([a,b])=>{x.fillRect(a,b-60,3,60);x.beginPath();x.moveTo(a+3,b-58);x.lineTo(a+30,b-18);x.lineTo(a+3,b-18);x.fill();x.fillRect(a-22,b-4,50,8)})});
+box(.08,1.55,2.2,gilt,-4.93,2.55,DZ);mesh(new THREE.PlaneGeometry(1.9,1.25),new THREE.MeshStandardMaterial({map:sea,roughness:.8}),-4.88,2.55,DZ).rotation.y=Math.PI/2;
+const woodT=rtex(512,128,(x,w,h)=>{x.fillStyle='#74401a';x.fillRect(0,0,w,h);for(let i=0;i<70;i++){const y=rnd()*h;x.strokeStyle=`rgba(${30+rnd()*50|0},${10+rnd()*20|0},0,${.15+rnd()*.3})`;x.lineWidth=1+rnd()*3;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(w*.3,y+(rnd()-.5)*20,w*.7,y+(rnd()-.5)*20,w,y);x.stroke()}
+ for(let i=0;i<20;i++){x.strokeStyle='rgba(255,200,140,.08)';x.lineWidth=4;const y=rnd()*h;x.beginPath();x.moveTo(0,y);x.lineTo(w,y+(rnd()-.5)*8);x.stroke()}},1,1);
+const polish=new THREE.MeshPhongMaterial({map:woodT,shininess:90,specular:0x4a3018,combine:THREE.MixOperation,reflectivity:.18});
+box(.55,.92,2.3,polish,-4.68,.46,DZ);box(.6,.05,2.36,polish,-4.68,.94,DZ);
+cyl(.12,.15,.2,silver,-4.7,1.07,DZ-.55);cyl(.05,.08,.4,silver,-4.7,1.17,DZ+.1);cyl(.1,.12,.16,silver,-4.7,1.05,DZ+.65);
+[-.95,.95].forEach(d=>{cyl(.05,.07,.4,silver,-4.7,1.17,DZ+d);candle(-4.7,1.37,DZ+d)});
+const portrait=ctex(200,240,(x,w,h)=>{x.fillStyle='#2b2016';x.fillRect(0,0,w,h);x.fillStyle='#4a3a2a';x.beginPath();x.ellipse(100,200,70,60,0,0,7);x.fill();x.fillStyle='#d3b393';x.beginPath();x.ellipse(100,95,32,40,0,0,7);x.fill()});
+[DZ-2.35,DZ+2.35].forEach(z=>{box(.06,1.0,.85,gilt,-4.95,2.35,z);mesh(new THREE.PlaneGeometry(.66,.8),new THREE.MeshStandardMaterial({map:portrait,roughness:.8}),-4.91,2.35,z).rotation.y=Math.PI/2});
+/* marble fireplace, gilt overmantel mirror and sconces */
+const marbleT=ctex(256,256,(x,w,h)=>{x.fillStyle='#efebe3';x.fillRect(0,0,w,h);for(let i=0;i<14;i++){x.strokeStyle=`rgba(120,115,110,${.1+rnd()*.2})`;x.lineWidth=.5+rnd()*1.5;x.beginPath();let px=rnd()*w,py=0;x.moveTo(px,py);while(py<h){px+=(rnd()-.5)*30;py+=10+rnd()*20;x.lineTo(px,py)}x.stroke()}});
+const marble=tmat(marbleT,.25);
+box(.32,.08,2.1,marble,4.82,1.25,DZ);box(.2,.28,1.8,marble,4.88,1.08,DZ);
+[-.78,.78].forEach(d=>{cyl(.08,.09,.95,marble,4.82,.48,DZ+d);box(.22,.06,.22,marble,4.82,.03,DZ+d);box(.22,.06,.22,marble,4.82,.98,DZ+d)});
+box(.05,.9,1.1,std(0x161210,.9),4.96,.47,DZ);box(.4,.04,1.9,std(0x6b6660,.8),4.75,.02,DZ);
+cyl(.06,.08,.14,gilt,4.82,1.36,DZ);[-.6,.6].forEach(d=>{cyl(.03,.05,.3,silver,4.82,1.44,DZ+d);candle(4.82,1.59,DZ+d)});
+box(.1,2.2,1.75,gilt,4.93,2.6,DZ);box(.12,.3,1.0,gilt,4.92,3.8,DZ);mesh(new THREE.SphereGeometry(.12,12,10),gilt,4.9,3.98,DZ);
+const mirrorM=new THREE.MeshPhongMaterial({color:0xa9b0b0,shininess:120,reflectivity:.85,combine:THREE.MixOperation});
+const mir=mesh(new THREE.PlaneGeometry(1.5,1.95),mirrorM,4.87,2.6,DZ);mir.rotation.y=-Math.PI/2;hide.push(mir);
+[-1.25,1.25].forEach(d=>{box(.06,.3,.12,gilt,4.92,2.5,DZ+d);const a=cyl(.015,.015,.3,gilt,4.8,2.6,DZ+d);a.rotation.z=.6;candle(4.72,2.68,DZ+d)});
+/* the long polished table */
+const tableM=new THREE.MeshPhongMaterial({map:woodT,shininess:110,specular:0x5a3a1c,combine:THREE.MixOperation,reflectivity:.2});
+box(5.4,.07,1.5,tableM,0,.75,DZ);box(5.2,.12,1.3,polish,0,.66,DZ);
+[-2.4,0,2.4].forEach(x=>[-.55,.55].forEach(z=>{cyl(.06,.045,.62,polish,x,.33,DZ+z);mesh(new THREE.SphereGeometry(.075,12,10),polish,x,.5,DZ+z);cyl(.04,.03,.06,brass,x,.03,DZ+z)}));
+[[-1.9,.75],[1.9,.75]].forEach(([x,s])=>{cyl(.13*s,.16*s,.04,silver,x,.8,DZ);cyl(.025,.03,.45*s,silver,x,1.02,DZ);cyl(.2*s,.06*s,.08,silver,x,.8+.48*s,DZ);mesh(new THREE.SphereGeometry(.05,8,6),std(0xc0392b,.6),x,.88+.48*s,DZ);mesh(new THREE.SphereGeometry(.05,8,6),std(0xe8a33a,.6),x+.06,.88+.48*s,DZ+.04)});
+/* silver five-light candelabra */
+[-.9,.9].forEach(x=>{cyl(.1,.13,.05,silver,x,.81,DZ);cyl(.025,.03,.55,silver,x,1.08,DZ);
+ const t=mesh(new THREE.TorusGeometry(.2,.012,6,24),silver,x,1.32,DZ);t.rotation.x=Math.PI/2;
+ [0,1,2,3].forEach(k=>{const a=k*Math.PI/2;cyl(.025,.02,.04,silver,x+Math.cos(a)*.2,1.34,DZ+Math.sin(a)*.2);candle(x+Math.cos(a)*.2,1.36,DZ+Math.sin(a)*.2)});candle(x,1.36,DZ);
+ const l=new THREE.PointLight(0xffa955,1.2,5,2);l.position.set(x,1.6,DZ);scene.add(l);warm.push(l)});
+const centre=mesh(new THREE.SphereGeometry(.16,16,12),silver,0,.92,DZ);centre.scale.y=.55;cyl(.12,.15,.04,silver,0,.8,DZ);
+[[-1.5,-.42],[-.5,-.42],[.5,-.42],[1.5,-.42],[-1.5,.42],[-.5,.42],[.5,.42],[1.5,.42]].forEach(([x,z])=>{cyl(.15,.15,.015,china,x,.79,DZ+z,scene,24);cyl(.1,.1,.02,std(0xf0e9d8,.3),x,.8,DZ+z,scene,24);cyl(.03,.025,.12,new THREE.MeshPhongMaterial({color:0xffffff,transparent:true,opacity:.4,shininess:120}),x+.2,.85,DZ+z*.75)});
+const velvet=ctex(128,128,(x,w,h)=>{const g=x.createRadialGradient(64,64,10,64,64,90);g.addColorStop(0,'#a8706a');g.addColorStop(1,'#6c3b39');x.fillStyle=g;x.fillRect(0,0,w,h);
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++){const cx=16+i*32+(j%2)*16,cy=16+j*32;x.fillStyle='rgba(60,20,18,.6)';x.beginPath();x.arc(cx,cy,3,0,7);x.fill();x.strokeStyle='rgba(70,25,22,.25)';x.lineWidth=2;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+16,cy+32);x.moveTo(cx,cy);x.lineTo(cx-16,cy+32);x.stroke()}});
+const rose=tmat(velvet,1);
+function chair(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+ box(.5,.12,.5,rose,0,.47,0,g);box(.48,.62,.09,rose,0,.86,.22,g);const r=cyl(.055,.055,.48,rose,0,1.17,.23,g,10);r.rotation.z=Math.PI/2;
+ [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]].forEach(([a,b])=>cyl(.028,.022,.42,polish,a,.21,b,g,8))}
+[-2.25,-1.35,-.45,.45,1.35,2.25].forEach(x=>{chair(x,DZ-1.0,Math.PI);chair(x,DZ+1.0,0)});
+chair(-3.1,DZ,-Math.PI/2);chair(3.1,DZ,Math.PI/2);
+/* crystal and brass chandelier */
+const ch=new THREE.Group();ch.position.set(0,3.0,DZ);scene.add(ch);
+const crysM=std(0xfffaf0,.05,.1,{emissive:0xfff0d0,emissiveIntensity:1.1,transparent:true,opacity:.92});
+cyl(.012,.012,1.0,brass,0,.7,0,ch);mesh(new THREE.SphereGeometry(.1,14,12),brass,0,.05,0,ch);cyl(.03,.06,.3,brass,0,-.14,0,ch);
+const drops=[];
+[[.72,16,0],[.46,10,.32],[.24,6,.6]].forEach(([r,n,y])=>{const t=mesh(new THREE.TorusGeometry(r,.016,8,56),brass,0,y,0,ch);t.rotation.x=Math.PI/2;
+ for(let k=0;k<n;k++){const a=k/n*Math.PI*2,cx=Math.cos(a)*r,cz=Math.sin(a)*r;cyl(.035,.02,.04,brass,cx,y+.03,cz,ch);candle(cx,y+.05,cz,ch,.2);
+  for(let q=0;q<5;q++){const b=a+(q/5)*(Math.PI*2/n);drops.push([Math.cos(b)*r,y-.05-.09*Math.sin(q/5*Math.PI),Math.sin(b)*r])}
+  drops.push([cx,y-.13,cz],[cx,y-.2,cz])}});
+for(let q=0;q<9;q++)drops.push([0,-.3-q*.06,0]);
+{const im=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.022),crysM,drops.length);const d=new THREE.Object3D();drops.forEach((p,i)=>{d.position.set(...p);d.rotation.y=i;d.scale.set(1,1.5,1);d.updateMatrix();im.setMatrixAt(i,d.matrix)});ch.add(im)}
+glow(0,-.05,0,1.1,ch);
+const cl=new THREE.PointLight(0xffc27a,2.2,10,2);cl.position.set(0,2.8,DZ);scene.add(cl);warm.push(cl);
+const fill=new THREE.PointLight(0xffd8a0,.7,9,2);fill.position.set(0,3.4,DZ-1);scene.add(fill);
+
+/* ============ WORKROOM: x -5..5, z 0.9..5.9, h 3.2 ============ */
+const WZ=3.4,WH=3.2;
+const grime=(sv)=>(x,w,h)=>{seed=sv;x.fillStyle='#ece8de';x.fillRect(0,0,w,h);
+ for(let i=0;i<260;i++){x.fillStyle=`rgba(${150+rnd()*40|0},${145+rnd()*35|0},${130+rnd()*30|0},${.015+rnd()*.025})`;x.beginPath();x.arc(rnd()*w,rnd()*h,8+rnd()*50,0,7);x.fill()}
+ const g=x.createLinearGradient(0,h*.8,0,h);g.addColorStop(0,'rgba(120,110,90,0)');g.addColorStop(1,'rgba(120,110,90,.12)');x.fillStyle=g;x.fillRect(0,0,w,h)};
+const wallFar=tmat(ctex(1024,330,grime(11)),.95),wallSide=tmat(ctex(512,330,grime(23)),.95),wallSide2=tmat(ctex(512,330,grime(37)),.95);
+plane(10,WH,wallFar,0,WH/2,5.9,0,Math.PI);
+plane(5,WH,wallSide,-5,WH/2,WZ,0,Math.PI/2);
+plane(5,WH,wallSide2,5,WH/2,WZ,0,-Math.PI/2);
+const wceil=ctex(256,128,(x,w,h)=>{x.fillStyle='#efebe2';x.fillRect(0,0,w,h)});
+plane(10,5,tmat(wceil,.95),0,WH,WZ,Math.PI/2);
+const boards=rtex(512,512,(x,w,h)=>{seed=63;for(let i=0;i<8;i++){const c=80+rnd()*30|0;x.fillStyle=`rgb(${c+12},${c-4},${c-22})`;x.fillRect(i*64,0,64,h);
+  for(let k=0;k<40;k++){x.strokeStyle=`rgba(40,28,15,${rnd()*.25})`;x.lineWidth=1;x.beginPath();const y=rnd()*h;x.moveTo(i*64+rnd()*64,y);x.lineTo(i*64+rnd()*64,y+40+rnd()*120);x.stroke()}
+  x.fillStyle='#1d140b';x.fillRect(i*64,0,3,h);const j=rnd()*h;x.fillRect(i*64,j,64,3);
+  for(let k=0;k<2;k++){x.fillStyle='rgba(45,30,15,.6)';x.beginPath();x.ellipse(i*64+10+rnd()*44,rnd()*h,5,8,0,0,7);x.fill()}}
+ const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(200,190,170,0)');g.addColorStop(.5,'rgba(200,190,170,.22)');g.addColorStop(1,'rgba(200,190,170,0)');x.fillStyle=g;x.fillRect(0,0,w,h);
+ for(let i=0;i<60;i++){x.strokeStyle=`rgba(220,210,190,${rnd()*.15})`;x.lineWidth=1;x.beginPath();const sx=rnd()*w,sy=rnd()*h;x.moveTo(sx,sy);x.lineTo(sx+(rnd()-.5)*60,sy+(rnd()-.5)*20);x.stroke()}},2.5,1.2);
+plane(10,5,tmat(boards,.9),0,0,WZ,-Math.PI/2);
+const chipT=rtex(256,256,(x,w,h)=>{seed=71;x.fillStyle='#86652f';x.fillRect(0,0,w,h);for(let i=0;i<80;i++){x.strokeStyle=`rgba(${rnd()>.5?160:70},${rnd()>.5?125:50},40,.18)`;x.lineWidth=2;x.beginPath();const y=rnd()*h;x.moveTo(0,y);x.lineTo(w,y+(rnd()-.5)*10);x.stroke()}
+ for(let i=0;i<55;i++){const cx=rnd()*w,cy=rnd()*h,r=2+rnd()*9;x.beginPath();for(let a=0;a<6.3;a+=.8)x.lineTo(cx+Math.cos(a)*r*(.5+rnd()),cy+Math.sin(a)*r*(.5+rnd()));x.closePath();x.fillStyle=rnd()>.4?'#c4a77a':'#4b381c';x.fill()}
+ for(let i=0;i<40;i++){x.strokeStyle='rgba(40,28,12,.45)';x.lineWidth=.8;x.beginPath();const sx=rnd()*w,sy=rnd()*h;x.moveTo(sx,sy);x.lineTo(sx+(rnd()-.5)*50,sy+(rnd()-.5)*30);x.stroke()}
+ const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(40,25,10,.3)');x.fillStyle=g;x.fillRect(0,0,w,h)},1,1);
+const ochre=tmat(chipT,.85),ochreD=tmat(chipT,.85,0,{color:0xb8a080});
+box(10,.16,.04,ochreD,0,.08,5.88);box(.04,.16,5,ochreD,-4.98,.08,WZ);box(.04,.16,5,ochreD,4.98,.08,WZ);
+const rug=ctex(512,384,(x,w,h)=>{seed=83;x.fillStyle='#5e463c';x.fillRect(0,0,w,h);x.strokeStyle='#8a7560';x.lineWidth=3;
+ for(let i=0;i<14;i++)for(let j=0;j<10;j++){const cx=i*40,cy=j*40;x.fillStyle=(i+j)%2?'#4c5058':'#6d5246';x.beginPath();x.moveTo(cx,cy-16);x.lineTo(cx+16,cy);x.lineTo(cx,cy+16);x.lineTo(cx-16,cy);x.closePath();x.fill();x.stroke()}
+ const g=x.createRadialGradient(w*.45,h*.5,10,w*.45,h*.5,200);g.addColorStop(0,'rgba(190,175,150,.55)');g.addColorStop(1,'rgba(190,175,150,0)');x.fillStyle=g;x.fillRect(0,0,w,h);
+ for(let i=0;i<5;i++){x.fillStyle='#6d5a48';x.beginPath();x.ellipse(rnd()*w,rnd()*h,6+rnd()*14,4+rnd()*8,rnd()*3,0,7);x.fill()}
+ for(let i=0;i<w;i+=4){x.strokeStyle='rgba(150,130,100,.6)';x.lineWidth=1;x.beginPath();x.moveTo(i,0);x.lineTo(i+(rnd()-.5)*4,6+rnd()*8);x.moveTo(i,h);x.lineTo(i+(rnd()-.5)*4,h-6-rnd()*8);x.stroke()}});
+plane(4.4,3,new THREE.MeshStandardMaterial({map:rug,roughness:1,transparent:true}),.4,.006,WZ,-Math.PI/2);
+/* glazed dresser with chipped paint and dusty glass */
+const dX=-3.6;
+box(2.6,.92,.55,ochre,dX,.46,5.6);box(2.7,.05,.6,ochreD,dX,.95,5.58);
+[-.95,-.32,.32,.95].forEach(d=>box(.55,.6,.02,ochreD,dX+d,.5,5.32));
+plane(2.4,1.5,wallSide,dX,1.85,5.88,0,Math.PI);
+box(2.5,.08,.42,ochre,dX,2.62,5.7);box(.08,1.6,.42,ochre,dX-1.22,1.83,5.7);box(.08,1.6,.42,ochre,dX+1.22,1.83,5.7);box(.06,1.6,.4,ochre,dX,1.83,5.7);
+[1.45,1.85,2.25].forEach(y=>box(2.4,.03,.36,ochre,dX,y,5.72));
+box(2.6,.25,.08,ochreD,dX,2.78,5.62);
+const dustT=ctex(128,128,(x,w,h)=>{seed=91;x.fillStyle='rgba(70,70,60,.55)';x.fillRect(0,0,w,h);for(let i=0;i<120;i++){x.fillStyle=`rgba(190,180,150,${rnd()*.25})`;x.beginPath();x.arc(rnd()*w,rnd()*h,2+rnd()*12,0,7);x.fill()}x.strokeStyle='rgba(220,210,180,.3)';x.lineWidth=6;x.beginPath();x.arc(30,100,40,4,5.5);x.stroke()});
+const dg=new THREE.MeshPhongMaterial({map:dustT,transparent:true,shininess:20});
+box(1.18,1.5,.02,dg,dX-.6,1.85,5.49);
+const door=new THREE.Group();door.position.set(dX+1.2,1.85,5.49);door.rotation.y=-1.0;scene.add(door);box(1.18,1.5,.03,ochre,-.59,0,0,door);box(1.0,1.32,.035,dg,-.59,0,0,door);
+const cups=[],brown=[];for(let i=0;i<5;i++)cups.push([dX+.15+i*.2,1.5,5.72]);for(let i=0;i<6;i++)cups.push([dX+.12+i*.18,1.9,5.72,.8,.8]);
+inst(new THREE.CylinderGeometry(.05,.04,.08,10),std(0xe8e2d2,.5),cups);
+brown.push([dX+.3,1.11,5.6,1.6,1.8],[dX+.7,1.06,5.6,1.1,1.2],[dX+.95,1.06,5.6,1.1,1.2],[dX+.4,2.31,5.72,1,1]);
+inst(new THREE.CylinderGeometry(.06,.07,.14,12),std(0x6e3a24,.7),brown);
+/* long counter, worn top, shelves of dusty jars */
+const cX0=-2.15,cX1=4.9,cW=cX1-cX0,cC=(cX0+cX1)/2;
+const wornT=rtex(512,64,(x,w,h)=>{seed=97;x.fillStyle='#8f7a5a';x.fillRect(0,0,w,h);for(let i=0;i<40;i++){x.strokeStyle=`rgba(60,40,20,${rnd()*.3})`;x.beginPath();const y=rnd()*h;x.moveTo(0,y);x.lineTo(w,y+(rnd()-.5)*6);x.stroke()}
+ for(let i=0;i<10;i++){x.strokeStyle='rgba(60,35,15,.35)';x.lineWidth=2;x.beginPath();x.arc(rnd()*w,rnd()*h,6+rnd()*8,0,7);x.stroke()}
+ for(let i=0;i<12;i++){x.fillStyle='rgba(50,30,15,.2)';x.beginPath();x.ellipse(rnd()*w,rnd()*h,10+rnd()*30,4+rnd()*8,0,0,7);x.fill()}},2,1);
+box(cW,.06,.75,tmat(wornT,.8),cC,.95,5.5);box(cW,.12,.05,ochreD,cC,.86,5.13);
+[.06,.5].forEach(y=>box(cW,.04,.66,ochreD,cC,y,5.55));
+for(let x=cX0+.05;x<=cX1;x+=1.17)box(.07,.92,.7,ochreD,x,.46,5.52);
+box(cW,.45,.04,tmat(wornT,.85),cC,1.2,5.88);
+seed=101;
+const jars=[];for(let x=cX0+.18;x<cX1-.1;x+=.15){if(Math.abs(((x-cX0)%1.17))<.12)continue;[.16,.6].forEach(y=>{if(rnd()>.2)jars.push([x,y,5.5+(rnd()-.5)*.25,1,.9+rnd()*.5])})}
+inst(new THREE.CylinderGeometry(.055,.055,.18,10),new THREE.MeshPhongMaterial({color:0x34463a,shininess:18,transparent:true,opacity:.88}),jars);
+const clear=[];for(let i=0;i<9;i++)clear.push([-1.95+i*.12+(rnd()-.5)*.05,1.07,5.45+(rnd()-.5)*.3,1+rnd()*.4,1+rnd()*.6]);
+for(let x=-1.9;x<4.6;x+=.15)if(rnd()>.4)clear.push([x,2.26,5.76,.9,1+rnd()]);
+inst(new THREE.CylinderGeometry(.06,.06,.18,12),new THREE.MeshPhongMaterial({color:0xbfc2b2,shininess:20,transparent:true,opacity:.5}),clear);
+const linen=std(0xe6e0d2,.95);[[-.6,.08],[.9,.05],[2.3,.07],[3.7,.06]].forEach(([x,h])=>{box(.8,h,.5,linen,x,.98+h/2,5.45);box(.7,.03,.45,linen,x+.05,.99+h+.015,5.45)});
+box(6.6,.04,.3,std(0xcfc3a3,.9),1.2,2.15,5.77);[-1.6,.5,2.6,4.3].forEach(x=>box(.04,.25,.22,std(0xcfc3a3,.9),x,2.0,5.8));
+[[-1.2,.09],[0,.11],[3.1,.1]].forEach(([x,s])=>box(s*2,s*2.2,s*1.6,std(0x5b2c20,.8),x,2.17+s*1.1,5.76));
+/* rusted pipes */
+const rust=std(0x6a4a33,.9,.2);
+{const p=cyl(.03,.03,cW,rust,cC,.25,5.86);p.rotation.z=Math.PI/2;cyl(.03,.03,WH,rust,4.88,WH/2,5.86);cyl(.045,.045,.06,rust,4.88,.25,5.86)}
+/* work table: scratched top, drawer pulled open */
+const tX=.4,tZ=WZ;
+const formica=ctex(256,128,(x,w,h)=>{seed=113;x.fillStyle='#a6b8c1';x.fillRect(0,0,w,h);for(let i=0;i<60;i++){x.strokeStyle=`rgba(255,255,255,${rnd()*.35})`;x.lineWidth=.7;x.beginPath();const sx=rnd()*w,sy=rnd()*h;x.moveTo(sx,sy);x.lineTo(sx+(rnd()-.5)*70,sy+(rnd()-.5)*20);x.stroke()}
+ for(let i=0;i<5;i++){x.strokeStyle='rgba(110,75,40,.35)';x.lineWidth=2;x.beginPath();x.arc(rnd()*w,rnd()*h,6+rnd()*6,0,7);x.stroke()}
+ x.fillStyle='rgba(90,70,45,.18)';for(let i=0;i<6;i++){x.beginPath();x.ellipse(rnd()*w,rnd()*h,8+rnd()*20,5+rnd()*10,0,0,7);x.fill()}
+ x.strokeStyle='rgba(70,60,50,.6)';x.lineWidth=5;x.strokeRect(0,0,w,h)});
+box(2.0,.05,1.05,tmat(formica,.5),tX,.84,tZ);box(1.9,.14,.95,ochre,tX,.74,tZ);
+[[-.88,-.42],[.88,-.42],[-.88,.42],[.88,.42]].forEach(([a,b])=>box(.07,.68,.07,ochre,tX+a,.34,tZ+b));
+box(.9,.15,.5,ochre,tX+.2,.68,tZ-.68);box(.82,.02,.44,ochreD,tX+.2,.62,tZ-.68);
+[[-.1,.3],[.15,.2],[.4,.35]].forEach(([d,l])=>{const r=cyl(.025,.025,l,std(0xb8996c,.7),tX+d,.66,tZ-.68,scene,8);r.rotation.x=Math.PI/2});
+const plat=cyl(.26,.24,.025,std(0xe9e3d3,.4),tX-.4,.88,tZ+.05,scene,24);plat.scale.z=.65;
+const pin=cyl(.035,.035,.55,std(0xb8996c,.7),tX+.1,.9,tZ-.25,scene,10);pin.rotation.z=Math.PI/2;
+box(.5,.03,.35,linen,tX+.45,.88,tZ+.2);box(.18,.05,.08,std(0x7a5a3a,.8),tX+.75,.89,tZ-.3);
+inst(new THREE.CylinderGeometry(.05,.05,.13,12),new THREE.MeshPhongMaterial({color:0xc9d2c6,shininess:20,transparent:true,opacity:.55}),[[tX-.8,.93,tZ-.3],[tX-.65,.93,tZ-.35],[tX-.72,.93,tZ-.18]]);
+/* signs of daily work: bucket, broom, apron on a hook */
+const enamel=std(0xd8d4c8,.6);
+cyl(.16,.13,.3,enamel,3.6,.15,4.6,scene,18);const rim=mesh(new THREE.TorusGeometry(.16,.012,6,20),std(0x2f3a4a,.5),3.6,.3,4.6);rim.rotation.x=Math.PI/2;
+mesh(new THREE.CircleGeometry(.15,18),std(0x6a6a5a,.4),3.6,.26,4.6).rotation.x=-Math.PI/2;
+{const st=cyl(.015,.015,1.4,std(0xa88a5c,.8),4.75,.72,3.9,scene,8);st.rotation.z=.18;box(.32,.12,.08,std(0x5a4428,.9),4.88,.06,3.9)}
+box(.02,.05,.05,rust,4.97,1.65,2.6);box(.02,.8,.45,std(0xd9d2c0,.95),4.95,1.25,2.6);box(.025,.25,.35,std(0xc8c0aa,.95),4.94,1.55,2.6);
+for(let i=0;i<10;i++)box(.04,.55,.14,std(0xd9d6cc,.7),-4.85,.42,1.7+i*.07);
+/* cobwebs in the corners */
+{const pts=[];[[-5,WH,5.9,1,-1],[5,WH,5.9,-1,-1]].forEach(([cx,cy,cz,sx,sz])=>{for(let k=0;k<7;k++){const a=k/6*Math.PI/2;pts.push(cx,cy,cz,cx+sx*Math.cos(a)*.45,cy-Math.sin(a)*.45,cz)}
+ for(let r=.12;r<.45;r+=.1)for(let k=0;k<6;k++){const a=k/6*Math.PI/2,b=(k+1)/6*Math.PI/2;pts.push(cx+sx*Math.cos(a)*r,cy-Math.sin(a)*r,cz+sz*.01,cx+sx*Math.cos(b)*r,cy-Math.sin(b)*r,cz+sz*.01)}});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xd8d4c4,transparent:true,opacity:.35})))}
+/* small high window with grimy glass */
+const dirty=ctex(128,128,(x,w,h)=>{seed=127;x.fillStyle='#a9b3a8';x.fillRect(0,0,w,h);for(let i=0;i<90;i++){x.fillStyle=`rgba(90,85,60,${rnd()*.25})`;x.beginPath();x.arc(rnd()*w,rnd()*h,3+rnd()*16,0,7);x.fill()}x.fillStyle='#3a3226';x.fillRect(62,0,4,h);x.fillRect(0,62,w,4)});
+plane(.8,.7,new THREE.MeshBasicMaterial({map:dirty}),-4.97,2.45,4.3,0,Math.PI/2);box(.06,.8,.9,ochreD,-4.99,2.45,4.3);
+const cold=new THREE.PointLight(0xc6d2d8,.45,4.5,2);cold.position.set(-4.4,2.4,4.3);scene.add(cold);
+/* a single bare bulb */
+cyl(.006,.006,.55,std(0x222222,.8),0,WH-.27,WZ);cyl(.03,.03,.06,std(0x3a3a3a,.6,.3),0,WH-.57,WZ);
+mesh(new THREE.SphereGeometry(.055,12,10),std(0xfff6dc,.4,0,{emissive:0xfff0c0,emissiveIntensity:2.2}),0,WH-.64,WZ);
+{const s=glow(0,WH-.64,WZ,.5);s.material=glowM.clone();s.material.color=new THREE.Color(0xfff2cc);s.material.opacity=.6}
+const wl=new THREE.PointLight(0xf6e6bd,1.15,6.5,2);wl.position.set(0,WH-.7,WZ);scene.add(wl);
+const wl2=new THREE.PointLight(0xe6dcc0,.35,5,2);wl2.position.set(-3.2,2.6,4.2);scene.add(wl2);
+
+/* ============ CORRIDOR: x -5..5, z -0.9..0.9 ============ */
+plane(10,1.8,std(0x6c6b67,.9),0,0,0,-Math.PI/2);
+const endM=std(0x2b2c2e,.9);
+plane(1.8,DH,endM,-5,DH/2,0,0,Math.PI/2);plane(1.8,DH,endM,5,DH/2,0,0,-Math.PI/2);
+const plaque=ctex(700,420,(x,w,h)=>{x.fillStyle='#1d1e20';x.fillRect(0,0,w,h);x.fillStyle='#f1ece6';x.font='600 86px "Cormorant Garamond", Georgia, serif';x.fillText('Behind the Glass',44,150);
+ x.font='400 30px "Source Sans 3", sans-serif';x.fillStyle='#c9d9d6';x.fillText('←  The workroom',44,260);x.fillStyle='#e6c9b8';x.fillText('The dining room  →',420,260);
+ x.fillStyle='#9a9a96';x.font='italic 500 30px "Cormorant Garamond", serif';x.fillText('Brodsworth Hall, South Yorkshire',44,340)});
+plane(1.5,.9,new THREE.MeshBasicMaterial({map:plaque}),-4.97,1.6,0,0,Math.PI/2);
+const step=new THREE.MeshBasicMaterial({color:0xbfdcd8,transparent:true,opacity:.4});
+for(let x=4.0,n=0;x>-4.7;x-=.4,n++){const m=plane(.2,.09,step,x,.004,(n%2?.1:-.1),-Math.PI/2)}
+for(let z=.9,n=0;z<2.0;z+=.4,n++)plane(.09,.2,step,4.2+(n%2?.09:-.09),.004,z,-Math.PI/2);
+[-3,0,3].forEach(x=>{const l=new THREE.PointLight(0xdfe9ff,.55,3.2,2);l.position.set(x,2.8,0);scene.add(l)});
+scene.add(new THREE.HemisphereLight(0xfff0dc,0x30241c,.2));
+
+/* ============ GLASS ============ */
+const cubeD=new THREE.CubeCamera(.1,30,new THREE.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}));cubeD.position.set(0,1.7,DZ);scene.add(cubeD);
+const cubeC=new THREE.CubeCamera(.1,30,new THREE.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}));cubeC.position.set(0,1.6,0);scene.add(cubeC);
+mirrorM.envMap=cubeD.renderTarget.texture;
+const steelM=std(0x3c3f41,.6,.5);
+/* dining side: polished, framed, mirror-like from inside the room */
+const dFace=new THREE.MeshPhongMaterial({color:0x7d8a89,transparent:true,opacity:.8,envMap:cubeD.renderTarget.texture,combine:THREE.MixOperation,reflectivity:.93,shininess:120,specular:0x999999,depthWrite:false});
+const cFace=new THREE.MeshPhongMaterial({color:0xdfeceb,transparent:true,opacity:.12,envMap:cubeC.renderTarget.texture,combine:THREE.MixOperation,reflectivity:.3,shininess:120,specular:0x888888,depthWrite:false});
+[-3.75,-1.25,1.25,3.75].forEach(x=>{hide.push(plane(2.5,DH,cFace,x,DH/2,-.9));hide.push(plane(2.5,DH,dFace,x,DH/2,-.905,0,Math.PI))});
+[-5,-2.5,0,2.5,5].forEach(x=>box(.05,DH,.06,steelM,x,DH/2,-.9));box(10,.06,.08,steelM,0,.03,-.9);box(10,.06,.08,steelM,0,DH-.03,-.9);
+/* workroom side: plain, unframed, printed; open at the right-hand end */
+const PANELS=[
+ {h:'The Cook',b:'Prepared every course served across the corridor, in a kitchen at the far end of the service wing.',f:'Earlier cooks: names still to be traced in the 1871–1911 census'},
+ {h:'Kitchen and scullery maids',b:'Chopped, stirred, scrubbed and washed up. The scullery lay further from the dining room than almost anywhere in the house.',f:'Names not yet recovered'},
+ {h:'Housemaids',b:'Swept, dusted, laid fires and cleaned the glass before the family came down. The shine of that room was their work.',f:'Unrecorded'},
+ {h:'Jane Langton',s:'Housekeeper, 1895–1936',b:'Forty-one years. As the staff fell from fifteen in 1914 to four by 1919, the roles of cook and housekeeper merged.'},
+ {full:true,f:'Women whose names the archive did not keep'},
+ {h:'The workroom',b:'Step through the opening. Then turn round: from in here, the dining room is in full view.'}
+];
+function wrap(x,t,X,Y,mw,lh){let line='';for(const w of t.split(' ')){const s=line?line+' '+w:w;if(x.measureText(s).width>mw&&line){x.fillText(line,X,Y);Y+=lh;line=w}else line=s}if(line)x.fillText(line,X,Y);return Y+lh}
+function panelTex(p){return ctex(552,1200,(x,w,h)=>{
+ x.fillStyle='rgba(220,236,233,0.05)';x.fillRect(0,0,w,h);
+ const frost=(y,hh,label)=>{x.fillStyle='rgba(236,242,241,0.66)';x.fillRect(0,y,w,hh);x.fillStyle='#34413f';x.font='italic 500 30px "Cormorant Garamond", Georgia, serif';x.textAlign='center';wrap(x,label,w/2,y+hh/2-8,470,36);x.textAlign='left'};
+ if(p.full){frost(300,620,p.f);return}
+ x.fillStyle='#0d0d0d';x.font='600 56px "Cormorant Garamond", Georgia, serif';let y=wrap(x,p.h,40,420,470,58);
+ if(p.s){x.font='600 27px "Source Sans 3", sans-serif';x.fillText(p.s,40,y);y+=52}else y+=16;
+ x.font='400 29px "Source Sans 3", sans-serif';y=wrap(x,p.b,40,y,470,41);
+ if(p.f)frost(890,110,p.f)})}
+const wGlass=new THREE.MeshPhongMaterial({color:0xe2f0ee,transparent:true,opacity:.1,envMap:cubeC.renderTarget.texture,combine:THREE.MixOperation,reflectivity:.08,shininess:60,side:THREE.DoubleSide,depthWrite:false});
+const edgeM=new THREE.MeshBasicMaterial({color:0x9fd0c8,transparent:true,opacity:.55});
+function buildPanels(){PANELS.forEach((p,i)=>{const x=-4.3+i*1.4;
+ hide.push(plane(1.38,3.0,wGlass,x,1.6,.9));
+ const t=plane(1.38,3.0,new THREE.MeshBasicMaterial({map:panelTex(p),transparent:true,side:THREE.DoubleSide,depthWrite:false}),x,1.6,.895,0,Math.PI);hide.push(t);
+ [-.69,.69].forEach(d=>box(.012,3.0,.012,edgeM,x+d,1.6,.9));box(1.38,.012,.012,edgeM,x,3.1,.9)});
+ box(8.4,.1,.12,std(0x46494b,.85,.2),-.8,.05,.9)}
+
+/* ============ VIEWS ============ */
+const V={
+ corridor:{p:[4.5,1.6,0],t:[-5,1.45,0],c:['The corridor','You stand in the passage between two rooms the house kept apart. The dining room is on your right, behind polished glass; the workroom is on your left, behind plain glass printed with names.']},
+ toDining:{p:[1.2,1.6,.6],t:[-.5,1.35,-6],c:['Looking at the dining room','Silver, mahogany, a brass chandelier, blue curtains and a patterned carpet, all behind sealed, polished glass. You can admire it, and you can see your own reflection, but you cannot go in.']},
+ toWork:{p:[-.4,1.55,-.82],t:[.3,1.3,5],c:['Looking at the workroom','Plain glass, black printed names and tasks, frosted bands for those the archive lost. Through them: jars, linen, a work table with its drawer pulled open.']},
+ inDining:{p:[-2.7,1.45,-7.0],t:[.8,1.4,-.9],c:['From the table','Sit where the family sat. The polished glass mostly mirrors the candles and chandelier back at you; the workroom across the corridor is barely visible. Luxury sees itself.']},
+ inWork:{p:[2.3,1.55,5.35],t:[-.6,1.6,-4.4],c:['From the workroom','Stand where the women worked and look back. Through the plain glass and across the corridor, the dining room is in full view: they could see the family\'s world, but the family did not see theirs.']},
+ plan:{p:[9.5,12,9],t:[0,0,-1.3],c:['The whole plan','The dining room (top) and the workroom (bottom) face each other across a glass corridor. The workroom glass stops short at the right-hand end, so visitors can walk in. Nothing is attached to either room; all of it can be removed.']}
+};
+let tween=null;
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function flyTo(p,t,ms,done){const p1=new THREE.Vector3(...p),t1=new THREE.Vector3(...t);
+ if(reduce||!ms){camera.position.copy(p1);controls.target.copy(t1);controls.update();if(done)done();return}
+ tween={s:performance.now(),ms,p0:camera.position.clone(),t0:controls.target.clone(),p1,t1,done}}
+const vBtns=[...document.querySelectorAll('[data-v]')],walkB=document.getElementById('b-walk');
+let walking=false,walkTimer=null;
+function press(k){vBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===k)))}
+function stopWalk(){walking=false;clearTimeout(walkTimer);walkB.textContent='▶ Walk through';walkB.setAttribute('aria-pressed','false')}
+function view(k,ms=1600){stopWalk();press(k);ceilBits.forEach(o=>o.visible=k!=='plan');setCap(...V[k].c);flyTo(V[k].p,V[k].t,ms)}
+vBtns.forEach(b=>b.addEventListener('click',()=>view(b.dataset.v)));
+const WALK=[
+ {p:[4.5,1.6,0],t:[-5,1.45,0],c:['Enter the corridor','A narrow passage between two worlds, like the servants\' corridors that kept family and staff apart.']},
+ {p:[2.4,1.6,.5],t:[1.2,1.4,-6],c:['On the right: the dining room','Sealed behind polished, framed glass. Look in, and you also see yourself.']},
+ {p:[-4.3,1.6,-.35],t:[-4.3,1.55,.9],c:['On the left: The Cook','Every course began far from the table. Here the names face the corridor.']},
+ {p:[-1.5,1.6,-.35],t:[-1.5,1.55,.9],c:['Housemaids','"The shine of that room was their work", including the shine of the glass across the corridor.']},
+ {p:[-.1,1.6,-.35],t:[-.1,1.55,.9],c:['Jane Langton, 1895–1936','Forty-one years as housekeeper. Hers is the one name the archive keeps clearly.']},
+ {p:[1.3,1.6,-.35],t:[1.3,1.55,.9],c:['The names not kept','Frosted glass marks the gaps in the archive instead of inventing what is missing.']},
+ {p:[4.2,1.6,.2],t:[3.4,1.3,4.4],c:['Into the workroom','The plain glass stops short. Unlike the dining room, this room lets you in.']},
+ {p:[2.3,1.55,5.35],t:[-.6,1.6,-4.4],c:['Turn round','From the workroom, the dining room is in full view across the corridor.']},
+ {p:[-2.7,1.45,-7.0],t:[.8,1.4,-.9],c:['And from the table','The same view, reversed: the polished glass returns the family\'s own room. The work stays out of sight.']}
+];
+function walkStep(i){if(!walking)return;if(i>=WALK.length){stopWalk();press('inDining');return}
+ const s=WALK[i];setCap(...s.c);flyTo(s.p,s.t,i?2300:1500,()=>{walkTimer=setTimeout(()=>walkStep(i+1),reduce?4200:2700)})}
+walkB.addEventListener('click',()=>{if(walking){stopWalk();view('corridor');return}
+ walking=true;press('');ceilBits.forEach(o=>o.visible=true);walkB.setAttribute('aria-pressed','true');walkB.textContent='■ Stop';walkStep(0)});
+renderer.domElement.addEventListener('pointerdown',()=>{if(walking){stopWalk();tween=null}});
+
+function size(){const w=stage.clientWidth,h=renderer.domElement.clientHeight||stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);
+let visible=true;const io=new IntersectionObserver(e=>{visible=e[0].isIntersecting});io.observe(stage);
+function frame(now){requestAnimationFrame(frame);if(!visible)return;
+ if(tween){const k=Math.min(1,(now-tween.s)/tween.ms),e=ease(k);camera.position.lerpVectors(tween.p0,tween.p1,e);controls.target.lerpVectors(tween.t0,tween.t1,e);if(k>=1){const d=tween.done;tween=null;if(d)d()}}
+ if(!reduce)warm.forEach((l,i)=>l.intensity=1.8*(1+Math.sin(now*.011+i*2.1)*.04+Math.sin(now*.023+i)*.03));
+ controls.update();renderer.render(scene,camera)}
+
+const fontsReady=document.fonts?Promise.race([document.fonts.load('600 56px "Cormorant Garamond"').then(()=>document.fonts.load('400 29px "Source Sans 3"')),new Promise(r=>setTimeout(r,2500))]):Promise.resolve();
+fontsReady.catch(()=>{}).then(()=>{
+ buildPanels();size();
+ hide.forEach(o=>o.visible=false);cubeD.update(renderer,scene);cubeC.update(renderer,scene);hide.forEach(o=>o.visible=true);
+ [tableM,polish].forEach(m=>{m.envMap=cubeD.renderTarget.texture;m.needsUpdate=true});
+ load.remove();view('corridor',0);requestAnimationFrame(frame);
+});
+}
+}
+</script>
+</body>
+</html>
